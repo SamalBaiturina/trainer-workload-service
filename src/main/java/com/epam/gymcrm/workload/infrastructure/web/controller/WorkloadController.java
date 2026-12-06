@@ -2,12 +2,14 @@ package com.epam.gymcrm.workload.infrastructure.web.controller;
 
 import com.epam.gymcrm.workload.application.service.WorkloadService;
 import com.epam.gymcrm.workload.domain.exception.ValidationException;
+import com.epam.gymcrm.workload.infrastructure.security.SecurityConfig;
 import com.epam.gymcrm.workload.infrastructure.web.dto.MonthlyWorkloadResponse;
 import com.epam.gymcrm.workload.infrastructure.web.dto.TrainerWorkloadResponse;
 import com.epam.gymcrm.workload.infrastructure.web.dto.WorkloadRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,8 +24,10 @@ import java.time.YearMonth;
 /**
  * REST API of the workload. Level 2 of the Richardson maturity model: the workloads are resources
  * with their own URLs, and the HTTP method says what is done with them (POST changes, GET reads).
+ * Every call needs a service token from Gym CRM (see {@link SecurityConfig}).
  */
 @Tag(name = "Trainer workload", description = "Training minutes of each trainer per month, reported by Gym CRM")
+@SecurityRequirement(name = SecurityConfig.SECURITY_SCHEME)
 @RestController
 @RequestMapping("/api/v1/workloads")
 public class WorkloadController {
@@ -40,7 +44,9 @@ public class WorkloadController {
                     + "A trainer reported for the first time is created; the name and status are refreshed every time.",
             responses = {
                     @ApiResponse(responseCode = "200", description = "Workload updated"),
-                    @ApiResponse(responseCode = "400", description = "A field is missing or invalid")})
+                    @ApiResponse(responseCode = "400", description = "A field is missing or invalid"),
+                    @ApiResponse(responseCode = "401", description = "Missing or invalid service token"),
+                    @ApiResponse(responseCode = "403", description = "The token has no workload.write scope")})
     @PostMapping
     public void update(@Valid @RequestBody WorkloadRequest request) {
         workloadService.update(request.toUpdate());
@@ -49,6 +55,8 @@ public class WorkloadController {
     @Operation(summary = "Get a trainer's workload by year and month",
             responses = {
                     @ApiResponse(responseCode = "200", description = "The trainer's minutes by year and month"),
+                    @ApiResponse(responseCode = "401", description = "Missing or invalid service token"),
+                    @ApiResponse(responseCode = "403", description = "The token has no workload.read scope"),
                     @ApiResponse(responseCode = "404", description = "The trainer has no workload")})
     @GetMapping("/{username}")
     public TrainerWorkloadResponse get(@Parameter(example = "ivan.petrov") @PathVariable String username) {
@@ -59,6 +67,8 @@ public class WorkloadController {
             responses = {
                     @ApiResponse(responseCode = "200", description = "Total minutes of the month, 0 if it has no trainings"),
                     @ApiResponse(responseCode = "400", description = "The year or month is not a valid number"),
+                    @ApiResponse(responseCode = "401", description = "Missing or invalid service token"),
+                    @ApiResponse(responseCode = "403", description = "The token has no workload.read scope"),
                     @ApiResponse(responseCode = "404", description = "The trainer has no workload")})
     @GetMapping("/{username}/years/{year}/months/{month}")
     public MonthlyWorkloadResponse getMonth(@Parameter(example = "ivan.petrov") @PathVariable String username,

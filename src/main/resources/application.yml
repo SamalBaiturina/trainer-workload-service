@@ -2,6 +2,9 @@ spring:
   application:
     # the name under which the service will register in Eureka; Gym CRM finds it by this name
     name: trainer-workload-service
+  # the profile used when none is selected; application-local.yml gives it a development secret
+  profiles:
+    default: local
 
 server:
   port: ${SERVER_PORT:8081}
@@ -16,3 +19,13 @@ management:
     health:
       probes:
         enabled: true
+
+workload:
+  security:
+    jwt:
+      # checks the service tokens from Gym CRM; at least 32 bytes, shared only by the two services, never committed
+      secret: ${SERVICE_JWT_SECRET}
+      # the token must be issued by Gym CRM ...
+      issuer: gym-crm
+      # ... and meant for this service
+      audience: trainer-workload-service

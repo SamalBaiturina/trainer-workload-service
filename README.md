@@ -6,7 +6,7 @@ lost when the service stops.
 
 - Spring Boot 3.5, Java 21
 - Hexagonal layout: `domain` (the model), `application` (`WorkloadService` and the repository port),
-  `infrastructure` (the in-memory repository and the REST API)
+  `infrastructure` (the in-memory repository, the REST API and the security)
 - Port 8081 (`SERVER_PORT` changes it)
 
 ## Model
@@ -24,11 +24,11 @@ Updates of one trainer run one after another (`ConcurrentHashMap.compute`), so p
 
 Level 2 of the Richardson maturity model. The endpoints are described with Swagger (OpenAPI) annotations.
 
-| Method and path | What it does | Response |
-| --- | --- | --- |
-| `POST /api/v1/workloads` | Reports an added (`ADD`) or deleted (`DELETE`) training | 200, 400 |
-| `GET /api/v1/workloads/{username}` | The trainer's minutes by year and month | 200, 404 |
-| `GET /api/v1/workloads/{username}/years/{year}/months/{month}` | The trainer's minutes in one month (0 if none) | 200, 400, 404 |
+| Method and path | What it does | Scope | Response |
+| --- | --- | --- | --- |
+| `POST /api/v1/workloads` | Reports an added (`ADD`) or deleted (`DELETE`) training | `workload.write` | 200, 400, 401, 403 |
+| `GET /api/v1/workloads/{username}` | The trainer's minutes by year and month | `workload.read` | 200, 401, 403, 404 |
+| `GET /api/v1/workloads/{username}/years/{year}/months/{month}` | The trainer's minutes in one month (0 if none) | `workload.read` | 200, 400, 401, 403, 404 |
 
 Request body of `POST`:
 
@@ -45,6 +45,20 @@ Request body of `POST`:
 ```
 
 Errors have the same JSON body as in Gym CRM, `{"type": "...", "details": ["..."]}`, and never contain a stack trace.
+
+## Security
+
+Every API call needs a service token from Gym CRM in the `Authorization: Bearer <token>` header. The token is a JWT:
+
+- signed with HS256 and the secret shared by Gym CRM and this service (`SERVICE_JWT_SECRET`, at least 32 bytes);
+- issued by Gym CRM (`iss` = `gym-crm`) for this service (`aud` = `trainer-workload-service`), not expired;
+- its `scope` says what the caller may do: `workload.write` to report trainings, `workload.read` to read workloads.
+
+Without a valid token the answer is 401; with a valid token whose scope does not allow the operation, 403.
+`/actuator/health` and `/actuator/info` need no token. The token is never logged.
+
+The `local` profile (the default) has a development secret, so the service starts without environment variables.
+Every other environment must set `SERVICE_JWT_SECRET`, and Gym CRM must use the same value.
 
 ## Logging
 
