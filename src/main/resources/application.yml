@@ -1,0 +1,8 @@
+spring:
+  application:
+    # the name under which the service will register in Eureka; Gym CRM finds it by this name
+    name: trainer-workload-service
+
+server:
+  # used once the web layer is added
+  port: ${SERVER_PORT:8081}
