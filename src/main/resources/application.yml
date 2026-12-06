@@ -4,5 +4,15 @@ spring:
     name: trainer-workload-service
 
 server:
-  # used once the web layer is added
   port: ${SERVER_PORT:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # only what is needed, every other Actuator endpoint stays closed
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

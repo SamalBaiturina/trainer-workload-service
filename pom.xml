@@ -18,16 +18,37 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- not managed by Spring Boot; the same version as in Gym CRM -->
+        <swagger.version>2.2.25</swagger.version>
     </properties>
 
     <dependencies>
-        <!-- Spring core, auto-configuration, Logback (SLF4J); web, security and Eureka come in the next blocks -->
+        <!-- Spring MVC, embedded Tomcat, Jackson, Logback (SLF4J) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter</artifactId>
+            <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!-- Tests: JUnit 5, Mockito, AssertJ, Spring Test -->
+        <!-- Request validation (Bean Validation) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- /actuator/health, used by the Docker health check -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- API documentation annotations (the Swagger contract) -->
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
+            <version>${swagger.version}</version>
+        </dependency>
+
+        <!-- Tests: JUnit 5, Mockito, AssertJ, Spring Test (MockMvc) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
