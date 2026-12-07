@@ -8,7 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Starts the Spring context and checks that the service and its repository are wired together. */
-@SpringBootTest
+@SpringBootTest(properties = "eureka.client.enabled=false")
 class TrainerWorkloadApplicationTest {
 
     @Autowired

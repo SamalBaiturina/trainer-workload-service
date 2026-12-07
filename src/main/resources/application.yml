@@ -29,3 +29,12 @@ workload:
       issuer: gym-crm
       # ... and meant for this service
       audience: trainer-workload-service
+
+eureka:
+  client:
+    # where the registry is; in Docker the Compose service name of Eureka
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    # register the IP address, not the host name: a container's host name is not known to the other containers
+    prefer-ip-address: true

@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The whole application with real tokens: signed here the way Gym CRM signs them, then checked by the
  * service's own JwtDecoder and access rules.
  */
-@SpringBootTest
+@SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
 class SecurityIntegrationTest {
 

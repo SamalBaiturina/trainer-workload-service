@@ -8,6 +8,8 @@ lost when the service stops.
 - Hexagonal layout: `domain` (the model), `application` (`WorkloadService` and the repository port),
   `infrastructure` (the in-memory repository, the REST API and the security)
 - Port 8081 (`SERVER_PORT` changes it)
+- Registers in the Eureka Discovery Server as `trainer-workload-service` (`EUREKA_URL`, default `http://localhost:8761/eureka/`);
+  Gym CRM finds it by this name
 
 ## Model
 

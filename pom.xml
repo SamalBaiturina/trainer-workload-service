@@ -20,7 +20,22 @@
         <java.version>21</java.version>
         <!-- not managed by Spring Boot; the same version as in Gym CRM -->
         <swagger.version>2.2.25</swagger.version>
+        <!-- The Spring Cloud release train for Spring Boot 3.5.x; never mix versions from different trains -->
+        <spring-cloud.version>2025.0.3</spring-cloud.version>
     </properties>
+
+    <!-- Imports the versions of all Spring Cloud libraries, so the Spring Cloud dependencies need no version -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- Spring MVC, embedded Tomcat, Jackson, Logback (SLF4J) -->
@@ -39,6 +54,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+
+        <!-- Eureka client: registers this service in the registry and finds the other services by name;
+             brings Spring Cloud LoadBalancer for @LoadBalanced clients -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
 
         <!-- /actuator/health, used by the Docker health check -->
