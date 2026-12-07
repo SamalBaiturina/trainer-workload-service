@@ -80,3 +80,7 @@ mvn clean verify
 ```
 
 `verify` runs the tests and checks that line coverage is at least 80% (JaCoCo).
+
+In Docker the service runs as the `trainer-workload-service` container of the root `compose.yml` (see the root `README.md`).
+It uses the `dev` profile there, so `SERVICE_JWT_SECRET` must be set in `.env`, and it publishes no port:
+only Gym CRM calls it, inside the Compose network.
