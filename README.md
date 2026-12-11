@@ -1,5 +1,6 @@
 # Trainer Workload Service
 
+A microservice of the Gym CRM System (Gym CRM itself: https://github.com/SamalBaiturina/gym-crm).
 Keeps each trainer's training minutes per year and month. Gym CRM reports every training that is
 added or deleted; the service adds or takes away its minutes. The data is kept in memory and is
 lost when the service stops.
@@ -81,6 +82,16 @@ mvn clean verify
 
 `verify` runs the tests and checks that line coverage is at least 80% (JaCoCo).
 
-In Docker the service runs as the `trainer-workload-service` container of the root `compose.yml` (see the root `README.md`).
-It uses the `dev` profile there, so `SERVICE_JWT_SECRET` must be set in `.env`, and it publishes no port:
-only Gym CRM calls it, inside the Compose network.
+## Docker
+
+The image is built in two stages (Maven build, then a JRE image) and runs as a non-root user:
+
+```
+docker build -t gym-crm-workload:1.0 .
+```
+
+The whole system (PostgreSQL, Eureka, this service and Gym CRM) runs from `compose.yml` in the Gym CRM repository.
+Clone the three repositories into the same folder, so that `gym-crm/`, `eureka-server/` and `trainer-workload-service/` are side by side;
+Compose builds this service from `../trainer-workload-service` (see the Gym CRM `README.md`).
+In Docker the service uses the `dev` profile, so `SERVICE_JWT_SECRET` must be set in Gym CRM's `.env`, and it publishes
+no port: only Gym CRM calls it, inside the Compose network. It finds Eureka through `EUREKA_URL`.
