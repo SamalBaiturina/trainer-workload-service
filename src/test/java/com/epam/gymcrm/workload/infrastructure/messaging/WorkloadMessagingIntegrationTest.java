@@ -2,6 +2,7 @@ package com.epam.gymcrm.workload.infrastructure.messaging;
 
 import com.epam.gymcrm.workload.application.service.WorkloadService;
 import com.epam.gymcrm.workload.application.service.WorkloadUpdate;
+import com.epam.gymcrm.workload.infrastructure.persistence.InMemoryRepositoryTestConfig;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -45,14 +47,20 @@ import static org.mockito.Mockito.verify;
  * the transaction id as a header), the service's listener reads it, and the test waits for the result with
  * Awaitility (it polls until the condition holds or the time is up, instead of a fixed Thread.sleep).
  * <p>
+ * The workloads are kept by an in-memory fake instead of MongoDB (see {@link InMemoryRepositoryTestConfig}), so the
+ * test needs only the embedded broker.
+ * <p>
  * {@link WorkloadService} is a spy: the real service, but a test can make one call fail. Every test uses its own
  * trainer, so the tests do not see each other's records. The pause between tries is 100 ms here, so a record
  * that always fails reaches the dead-letter topic quickly; it is tried 3 times (the first try and 2 retries).
  */
 @SpringBootTest(properties = {"eureka.client.enabled=false",
         "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
+        "spring.data.mongodb.auto-index-creation=false",
+        "management.health.mongo.enabled=false",
         "workload.messaging.retry.interval=100ms"})
 @EmbeddedKafka(partitions = 1)
+@Import(InMemoryRepositoryTestConfig.class)
 class WorkloadMessagingIntegrationTest {
 
     private static final String TOPIC = "trainer-workload";
