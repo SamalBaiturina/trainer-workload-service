@@ -5,28 +5,25 @@ import com.epam.gymcrm.workload.domain.exception.ValidationException;
 import com.epam.gymcrm.workload.infrastructure.security.SecurityConfig;
 import com.epam.gymcrm.workload.infrastructure.web.dto.MonthlyWorkloadResponse;
 import com.epam.gymcrm.workload.infrastructure.web.dto.TrainerWorkloadResponse;
-import com.epam.gymcrm.workload.infrastructure.web.dto.WorkloadRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.YearMonth;
 
 /**
- * REST API of the workload. Level 2 of the Richardson maturity model: the workloads are resources
- * with their own URLs, and the HTTP method says what is done with them (POST changes, GET reads).
- * Every call needs a service token from Gym CRM (see {@link SecurityConfig}).
+ * REST API of the workload, read only. Level 2 of the Richardson maturity model: the workloads are resources
+ * with their own URLs, read with GET. The changes do not come over HTTP any more: Gym CRM sends them as messages
+ * through Kafka (see {@code WorkloadMessageListener}). Every call needs a service token with the scope
+ * {@code workload.read} (see {@link SecurityConfig}).
  */
-@Tag(name = "Trainer workload", description = "Training minutes of each trainer per month, reported by Gym CRM")
+@Tag(name = "Trainer workload", description = "Training minutes of each trainer per month, reported by Gym CRM through Kafka")
 @SecurityRequirement(name = SecurityConfig.SECURITY_SCHEME)
 @RestController
 @RequestMapping("/api/v1/workloads")
@@ -36,20 +33,6 @@ public class WorkloadController {
 
     public WorkloadController(WorkloadService workloadService) {
         this.workloadService = workloadService;
-    }
-
-    /** Gym CRM calls this for every training that is added or deleted. */
-    @Operation(summary = "Report an added or deleted training",
-            description = "ADD adds the training's minutes to the month of its date, DELETE takes them away. "
-                    + "A trainer reported for the first time is created; the name and status are refreshed every time.",
-            responses = {
-                    @ApiResponse(responseCode = "200", description = "Workload updated"),
-                    @ApiResponse(responseCode = "400", description = "A field is missing or invalid"),
-                    @ApiResponse(responseCode = "401", description = "Missing or invalid service token"),
-                    @ApiResponse(responseCode = "403", description = "The token has no workload.write scope")})
-    @PostMapping
-    public void update(@Valid @RequestBody WorkloadRequest request) {
-        workloadService.update(request.toUpdate());
     }
 
     @Operation(summary = "Get a trainer's workload by year and month",
