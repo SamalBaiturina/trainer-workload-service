@@ -63,6 +63,13 @@
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
 
+        <!-- Spring for Apache Kafka (@KafkaListener, KafkaTemplate, DefaultErrorHandler): the service reads the
+             trainings reported by Gym CRM from a Kafka topic -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+        </dependency>
+
         <!-- /actuator/health, used by the Docker health check -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -80,6 +87,18 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- @EmbeddedKafka: a Kafka broker inside the test JVM, the tests need no running Kafka -->
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Waits until an asynchronous result appears, instead of a fixed Thread.sleep -->
+        <dependency>
+            <groupId>org.awaitility</groupId>
+            <artifactId>awaitility</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- jwt() for MockMvc: a request with a ready-made authentication -->

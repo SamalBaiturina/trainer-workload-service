@@ -1,10 +1,25 @@
 spring:
   application:
-    # the name under which the service will register in Eureka; Gym CRM finds it by this name
+    # the name under which the service registers in Eureka
     name: trainer-workload-service
   # the profile used when none is selected; application-local.yml gives it a development secret
   profiles:
     default: local
+  # Apache Kafka. The address of the brokers is in application-<profile>.yml.
+  kafka:
+    consumer:
+      # every instance of the service joins this group; the group shares the partitions of the topic
+      group-id: trainer-workload-service
+      # a new group starts from the oldest record, so nothing sent before the first start is lost
+      auto-offset-reset: earliest
+      # the value is read as text and turned into a WorkloadMessage by the listener's JSON converter
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    # the producer only writes failed records to the dead-letter topic, as they came: text in, text out
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
 
 server:
   port: ${SERVER_PORT:8081}
@@ -23,12 +38,29 @@ management:
 workload:
   security:
     jwt:
-      # checks the service tokens from Gym CRM; at least 32 bytes, shared only by the two services, never committed
+      # checks the service tokens of the read-only REST API; at least 32 bytes, never committed
       secret: ${SERVICE_JWT_SECRET}
       # the token must be issued by Gym CRM ...
       issuer: gym-crm
       # ... and meant for this service
       audience: trainer-workload-service
+
+  # Gym CRM reports the added and deleted trainings as records in this topic
+  messaging:
+    topic: trainer-workload
+    # where records that cannot be processed end up
+    dead-letter-topic: trainer-workload-dlt
+    # the same number as in Gym CRM; the dead-letter topic gets as many, a failed record keeps its partition number
+    partitions: 3
+    # copies of every partition; 1 on a single broker, overridden in stg and prod
+    replicas: 1
+    # consumers in one instance of the service; more than the partitions would stay idle
+    concurrency: 1
+    retry:
+      # how many times a failed record is tried again before it goes to the dead-letter topic
+      attempts: 2
+      # the pause before each new try
+      interval: 1s
 
 eureka:
   client:

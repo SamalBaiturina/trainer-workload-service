@@ -1,0 +1,11 @@
+# Production: SERVICE_JWT_SECRET and the Kafka address have no default, they must be set in the environment.
+# One consumer per partition in every instance; for more throughput the topic needs more partitions.
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+workload:
+  messaging:
+    # a real cluster: every partition is kept on 3 brokers
+    replicas: ${KAFKA_TOPIC_REPLICAS:3}
+    concurrency: ${WORKLOAD_CONSUMERS:3}
