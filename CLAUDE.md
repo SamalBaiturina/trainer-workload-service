@@ -14,6 +14,7 @@ Gym CRM, the service that reports the trainings, lives in its own repository: ht
 | Build | `mvn clean package` |
 | Run the service (port 8081, Kafka on `localhost:9094`, MongoDB from `MONGODB_URI`) | `mvn spring-boot:run` |
 | Tests and the 80% coverage check | `mvn clean verify` |
+| Component scenarios only (Cucumber), optionally by tag | `mvn test -Dtest=WorkloadComponentTest -Dcucumber.filter.tags="@security"` |
 | Build the Docker image | `docker build -t gym-crm-workload:1.0 .` |
 
 ## Architecture
@@ -124,6 +125,15 @@ Two levels, every line carries the transaction id (`[%X{transactionId}]`):
 - `MongoTrainerWorkloadRepositoryTest` mocks the Spring Data repository (conflicts, retries, giving up).
   `MongoTrainerWorkloadRepositoryIntegrationTest` uses a real MongoDB in Docker (`@DataMongoTest`, Testcontainers,
   `@ServiceConnection`) and checks the index, the stored document and parallel changes; it is skipped when Docker is not running.
+- Component tests are Cucumber scenarios (BDD) in `src/test/resources/features`, one `.feature` file per endpoint plus
+  `workload-events.feature` for the Kafka records, tagged with the endpoint and the kind (`@positive`, `@negative`,
+  `@edge-case`, `@security`). `WorkloadComponentTest` is the JUnit 5 suite; `WorkloadCucumberConfiguration` is the only
+  `@CucumberContextConfiguration` of the glue package `com.epam.gymcrm.workload.component`. There
+  `SwitchableTrainerWorkloadRepository` replaces MongoDB (in memory, can be made unavailable, counts saved and failed
+  changes), `WorkloadTopicClient` writes records like Gym CRM and reads the dead-letter topic, and the `@ScenarioScope`
+  bean `WorkloadScenarioState` holds what the steps of one scenario share. A hook resets the store before every scenario.
+- The integration with Gym CRM is tested in the Gym CRM repository (`mvn verify -Pintegration`), which builds this
+  service's image from its `Dockerfile`; keep the Dockerfile buildable from the repository root.
 - Every new behavior needs unit tests, including the rejected paths. Line coverage must stay at 80% or higher (`mvn clean verify`).
 
 ## Conventions
