@@ -1,0 +1,6 @@
+# Local development: a default service secret, so the service starts without environment variables.
+# Gym CRM's local profile uses the same value. Every other environment must set SERVICE_JWT_SECRET.
+workload:
+  security:
+    jwt:
+      secret: ${SERVICE_JWT_SECRET:local-service-secret-for-development-only-0123}
