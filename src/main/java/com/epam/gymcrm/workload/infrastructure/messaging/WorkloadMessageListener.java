@@ -26,12 +26,17 @@ import java.util.List;
  *   <li>it returns: the workload is updated, Spring commits the record's offset, the group moves on;</li>
  *   <li>it throws {@link InvalidWorkloadMessageException} (a required field is missing, the action is unknown):
  *       a permanent error, the error handler sends the record to the dead-letter topic at once;</li>
- *   <li>it throws anything else (a temporary failure, a bug): the error is logged, the error handler tries the
- *       record again and sends it to the dead-letter topic if the last try fails too.</li>
+ *   <li>it throws anything else (a temporary failure such as an unreachable database, a bug): the error is logged,
+ *       the error handler tries the record again and sends it to the dead-letter topic if the last try fails too.</li>
  * </ul>
  * All instances of the service form one consumer group, each partition is read by one consumer of the group, in
  * order. The record's key is the trainer's username, so all records of one trainer are in one partition and are
  * processed one after another.
+ * <p>
+ * Logging has two levels. Transaction level: every record is one transaction of Gym CRM, its {@code transactionId}
+ * header is put into the logging context, so the "received" and "processed" lines here (and every line below them,
+ * from the service and the repository) carry the same id as the lines of Gym CRM. Operation level: what the
+ * service changed (INFO) and each read and save in the database (DEBUG).
  */
 @Component
 public class WorkloadMessageListener {
@@ -66,12 +71,13 @@ public class WorkloadMessageListener {
                 transactionId == null ? null : new String(transactionId, StandardCharsets.UTF_8));
         MDC.put(TransactionIdFilter.MDC_KEY, id);
         try {
-            log.debug("Received {} from partition {} at offset {}", message, partition, offset);
+            log.info("Received {} from partition {} at offset {}", message, partition, offset);
             List<String> problems = problemsOf(message);
             if (!problems.isEmpty()) {
                 throw new InvalidWorkloadMessageException(String.join("; ", problems));
             }
             update(message);
+            log.info("Processed the workload event of trainer username={}", message.trainerUsername());
         } catch (InvalidWorkloadMessageException e) {
             log.warn("Invalid workload record for trainer username={} at partition {} offset {}: {}",
                     message.trainerUsername(), partition, offset, e.getMessage());

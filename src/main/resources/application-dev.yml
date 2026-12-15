@@ -1,8 +1,12 @@
 # Development server: SERVICE_JWT_SECRET has no default, it must be set in the environment.
-# In Docker KAFKA_BOOTSTRAP_SERVERS is kafka:9092 (the Compose service name and the INTERNAL listener).
+# In Docker KAFKA_BOOTSTRAP_SERVERS is kafka:9092 and MONGODB_URI points at the mongo container
+# (the Compose service names, with the user and password from .env).
 spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/trainer_workload}
 
 workload:
   messaging:

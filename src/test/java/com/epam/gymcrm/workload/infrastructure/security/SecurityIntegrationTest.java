@@ -3,11 +3,13 @@ package com.epam.gymcrm.workload.infrastructure.security;
 import com.epam.gymcrm.workload.application.service.WorkloadService;
 import com.epam.gymcrm.workload.application.service.WorkloadUpdate;
 import com.epam.gymcrm.workload.domain.model.ActionType;
+import com.epam.gymcrm.workload.infrastructure.persistence.InMemoryRepositoryTestConfig;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -29,11 +31,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * The whole application with real tokens: signed here with the shared secret, then checked by the
- * service's own JwtDecoder and access rules. Kafka runs inside the test JVM ({@code @EmbeddedKafka}).
+ * service's own JwtDecoder and access rules. Kafka runs inside the test JVM ({@code @EmbeddedKafka}); the workloads
+ * are kept by an in-memory fake instead of MongoDB, and the MongoDB index creation and health check are switched off,
+ * so the test needs no database.
  */
 @SpringBootTest(properties = {"eureka.client.enabled=false",
-        "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}"})
+        "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
+        "spring.data.mongodb.auto-index-creation=false",
+        "management.health.mongo.enabled=false"})
 @EmbeddedKafka(partitions = 1)
+@Import(InMemoryRepositoryTestConfig.class)
 @AutoConfigureMockMvc
 class SecurityIntegrationTest {
 

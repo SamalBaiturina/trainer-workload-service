@@ -1,9 +1,15 @@
-# Local development: a default service secret and Kafka from Gym CRM's compose.yml, so the service starts without
-# environment variables. Every other environment must set SERVICE_JWT_SECRET and KAFKA_BOOTSTRAP_SERVERS.
+# Local development: a default service secret, Kafka from Gym CRM's compose.yml and a MongoDB on this machine,
+# so the service starts without environment variables. Every other environment must set SERVICE_JWT_SECRET,
+# KAFKA_BOOTSTRAP_SERVERS and MONGODB_URI.
 spring:
   kafka:
     # the EXTERNAL listener of the Kafka container, published to this machine
     bootstrap-servers: localhost:9094
+  data:
+    mongodb:
+      # a MongoDB without a password on port 27017, for example: docker run -d -p 27017:27017 mongo:8.0
+      # The MongoDB of Gym CRM's compose.yml has a password: set MONGODB_URI to use it (see the README)
+      uri: ${MONGODB_URI:mongodb://localhost:27017/trainer_workload}
 
 workload:
   security:

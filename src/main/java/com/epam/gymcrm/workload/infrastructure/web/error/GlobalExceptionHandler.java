@@ -4,6 +4,7 @@ import com.epam.gymcrm.workload.domain.exception.NotFoundException;
 import com.epam.gymcrm.workload.domain.exception.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -38,6 +39,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ApiError> handleNotFound(NotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiError("NOT_FOUND", List.of(e.getMessage())));
+    }
+
+    /**
+     * 503: the database cannot be reached or fails (MongoDB is down, a timeout). It is not the client's fault and
+     * a later call may work, so it is not a 500. The cause goes to the log, the client gets a general message.
+     */
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ApiError> handleStorage(DataAccessException e) {
+        log.error("The workload storage failed", e);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ApiError("STORAGE_UNAVAILABLE", List.of("The workload storage is not available, try again later")));
     }
 
     /** Anything unexpected (a NullPointerException, a bug): the stack trace goes to the log, the client gets a general message. */

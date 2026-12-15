@@ -70,6 +70,12 @@
             <artifactId>spring-kafka</artifactId>
         </dependency>
 
+        <!-- MongoDB driver and Spring Data MongoDB: the workloads are stored as documents in MongoDB -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-mongodb</artifactId>
+        </dependency>
+
         <!-- /actuator/health, used by the Docker health check -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -105,6 +111,23 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Testcontainers: a real MongoDB in a Docker container for the repository's integration test.
+             @ServiceConnection (from spring-boot-testcontainers) points Spring Boot at the container. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>mongodb</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
