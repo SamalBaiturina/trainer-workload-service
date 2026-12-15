@@ -5,6 +5,12 @@ spring:
   # the profile used when none is selected; application-local.yml gives it a development secret
   profiles:
     default: local
+  data:
+    mongodb:
+      # create the indexes that the document classes declare (@CompoundIndex) when the service starts.
+      # The address of the database is in application-<profile>.yml. In a big production database the indexes
+      # are usually created by a migration instead, because building an index on millions of documents takes time.
+      auto-index-creation: true
   # Apache Kafka. The address of the brokers is in application-<profile>.yml.
   kafka:
     consumer:

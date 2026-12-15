@@ -1,8 +1,12 @@
-# Staging: SERVICE_JWT_SECRET and the Kafka address have no default, they must be set in the environment.
+# Staging: SERVICE_JWT_SECRET, the Kafka address and the MongoDB address have no default, they must be set in the environment.
 # One consumer per partition in every instance; for more throughput the topic needs more partitions.
 spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+  data:
+    mongodb:
+      # the full connection string, with the user and password: never commit it
+      uri: ${MONGODB_URI}
 
 workload:
   messaging:
