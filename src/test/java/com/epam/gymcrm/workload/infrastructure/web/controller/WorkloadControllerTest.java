@@ -1,10 +1,7 @@
 package com.epam.gymcrm.workload.infrastructure.web.controller;
 
 import com.epam.gymcrm.workload.application.service.WorkloadService;
-import com.epam.gymcrm.workload.application.service.WorkloadUpdate;
 import com.epam.gymcrm.workload.domain.exception.NotFoundException;
-import com.epam.gymcrm.workload.domain.exception.ValidationException;
-import com.epam.gymcrm.workload.domain.model.ActionType;
 import com.epam.gymcrm.workload.domain.model.TrainerWorkload;
 import com.epam.gymcrm.workload.infrastructure.security.JsonSecurityErrorHandler;
 import com.epam.gymcrm.workload.infrastructure.security.SecurityConfig;
@@ -17,17 +14,12 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDate;
 import java.time.YearMonth;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.startsWith;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -50,10 +42,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class WorkloadControllerTest {
 
     private static final String URL = "/api/v1/workloads";
-    private static final String VALID_BODY = """
-            {"trainerUsername": "ivan.petrov", "trainerFirstName": "Ivan", "trainerLastName": "Petrov",
-             "isActive": true, "trainingDate": "2026-12-05", "trainingDuration": 60, "actionType": "ADD"}
-            """;
 
     @Autowired
     private MockMvc mockMvc;
@@ -61,65 +49,9 @@ class WorkloadControllerTest {
     @MockitoBean
     private WorkloadService workloadService;
 
-    /** Gym CRM's token: may report trainings. */
-    private static RequestPostProcessor writer() {
-        return jwt().authorities(new SimpleGrantedAuthority("SCOPE_workload.write"));
-    }
-
     /** A token that may read workloads. */
     private static RequestPostProcessor reader() {
         return jwt().authorities(new SimpleGrantedAuthority("SCOPE_workload.read"));
-    }
-
-    @Test
-    void postPassesTheTrainingToTheServiceAndAnswers200() throws Exception {
-        mockMvc.perform(post(URL).with(writer()).contentType(APPLICATION_JSON).content(VALID_BODY))
-                .andExpect(status().isOk());
-
-        verify(workloadService).update(new WorkloadUpdate("ivan.petrov", "Ivan", "Petrov", true,
-                LocalDate.of(2026, 12, 5), 60, ActionType.ADD));
-    }
-
-    @Test
-    void postWithoutFieldsListsEveryMissingField() throws Exception {
-        mockMvc.perform(post(URL).with(writer()).contentType(APPLICATION_JSON).content("{}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.details", hasSize(7)));
-
-        verifyNoInteractions(workloadService);
-    }
-
-    @Test
-    void postWithANonPositiveDurationIsRejected() throws Exception {
-        mockMvc.perform(post(URL).with(writer()).contentType(APPLICATION_JSON)
-                        .content(VALID_BODY.replace("\"trainingDuration\": 60", "\"trainingDuration\": 0")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details", hasItem(startsWith("trainingDuration"))));
-    }
-
-    @Test
-    void postWithAnUnknownActionTypeIsMalformed() throws Exception {
-        mockMvc.perform(post(URL).with(writer()).contentType(APPLICATION_JSON)
-                        .content(VALID_BODY.replace("\"ADD\"", "\"MOVE\"")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("MALFORMED_REQUEST"));
-    }
-
-    @Test
-    void postWithBrokenJsonIsMalformed() throws Exception {
-        mockMvc.perform(post(URL).with(writer()).contentType(APPLICATION_JSON).content("{\"trainerUsername\":"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("MALFORMED_REQUEST"));
-    }
-
-    @Test
-    void serviceValidationErrorBecomes400() throws Exception {
-        when(workloadService.update(any())).thenThrow(new ValidationException("trainingDuration must be positive"));
-
-        mockMvc.perform(post(URL).with(writer()).contentType(APPLICATION_JSON).content(VALID_BODY))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.details[0]").value("trainingDuration must be positive"));
     }
 
     @Test
@@ -206,14 +138,22 @@ class WorkloadControllerTest {
 
     @Test
     void unsupportedMethodGives405InTheSameFormat() throws Exception {
-        mockMvc.perform(put(URL).with(writer()).contentType(APPLICATION_JSON).content(VALID_BODY))
+        mockMvc.perform(put(URL + "/ivan.petrov").with(reader()).contentType(APPLICATION_JSON).content("{}"))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.type").value("METHOD_NOT_ALLOWED"));
     }
 
     @Test
+    void reportingATrainingOverHttpIsGone() throws Exception {
+        mockMvc.perform(post(URL).with(reader()).contentType(APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+
+        verifyNoInteractions(workloadService);
+    }
+
+    @Test
     void incomingTransactionIdIsKeptAndReturned() throws Exception {
-        mockMvc.perform(post(URL).with(writer()).contentType(APPLICATION_JSON).content(VALID_BODY)
+        mockMvc.perform(get(URL + "/ivan.petrov/years/2026/months/12").with(reader())
                         .header("X-Transaction-Id", "3f2a-gym-crm"))
                 .andExpect(header().string("X-Transaction-Id", "3f2a-gym-crm"));
     }

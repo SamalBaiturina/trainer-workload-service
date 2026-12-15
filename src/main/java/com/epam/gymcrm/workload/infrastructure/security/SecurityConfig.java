@@ -26,11 +26,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * The service is an OAuth 2.0 resource server: every API call must carry a service token from Gym CRM
- * in the Authorization: Bearer header. The token is a JWT signed with HS256 and the secret shared by the
- * two services. It is accepted only if the signature is right, it has not expired, it names Gym CRM as
- * the issuer (iss) and this service as the audience (aud). Its scope decides what the caller may do:
- * {@code workload.write} to report trainings, {@code workload.read} to read workloads.
+ * The service is an OAuth 2.0 resource server: every API call must carry a service token
+ * in the Authorization: Bearer header. The token is a JWT signed with HS256 and the shared secret.
+ * It is accepted only if the signature is right, it has not expired, it names Gym CRM as
+ * the issuer (iss) and this service as the audience (aud), and its scope is {@code workload.read}:
+ * the API only reads workloads. The trainings themselves come as records from Kafka, not over HTTP.
  * There is no session and no CSRF protection: the token travels in a header, not in a cookie.
  */
 @Configuration
@@ -42,7 +42,6 @@ public class SecurityConfig {
     /** Name of the security scheme in the Swagger contract. */
     public static final String SECURITY_SCHEME = "serviceToken";
     /** Spring Security turns each value of the scope claim into an authority with the SCOPE_ prefix. */
-    static final String WRITE = "SCOPE_workload.write";
     static final String READ = "SCOPE_workload.read";
 
     @Bean
@@ -53,7 +52,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/workloads").hasAuthority(WRITE)
                         .requestMatchers(HttpMethod.GET, "/api/v1/workloads/**").hasAuthority(READ)
                         .anyRequest().authenticated())
                 // reads the Bearer token, checks it with the JwtDecoder below; an invalid token gives 401

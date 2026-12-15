@@ -1,5 +1,10 @@
-# Local development: a default service secret, so the service starts without environment variables.
-# Gym CRM's local profile uses the same value. Every other environment must set SERVICE_JWT_SECRET.
+# Local development: a default service secret and Kafka from Gym CRM's compose.yml, so the service starts without
+# environment variables. Every other environment must set SERVICE_JWT_SECRET and KAFKA_BOOTSTRAP_SERVERS.
+spring:
+  kafka:
+    # the EXTERNAL listener of the Kafka container, published to this machine
+    bootstrap-servers: localhost:9094
+
 workload:
   security:
     jwt:

@@ -1,0 +1,9 @@
+# Development server: SERVICE_JWT_SECRET has no default, it must be set in the environment.
+# In Docker KAFKA_BOOTSTRAP_SERVERS is kafka:9092 (the Compose service name and the INTERNAL listener).
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+
+workload:
+  messaging:
+    concurrency: ${WORKLOAD_CONSUMERS:2}
