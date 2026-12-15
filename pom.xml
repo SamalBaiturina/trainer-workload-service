@@ -22,6 +22,10 @@
         <swagger.version>2.2.25</swagger.version>
         <!-- The Spring Cloud release train for Spring Boot 3.5.x; never mix versions from different trains -->
         <spring-cloud.version>2025.0.3</spring-cloud.version>
+        <!-- Cucumber is not managed by Spring Boot. 7.x is the last line for JUnit 5 (8.x needs JUnit 6). -->
+        <cucumber.version>7.34.4</cucumber.version>
+        <!-- Overrides the JUnit version of Spring Boot: Cucumber 7.34 is built for JUnit Platform 1.14 (JUnit 5.14) -->
+        <junit-jupiter.version>5.14.2</junit-jupiter.version>
     </properties>
 
     <!-- Imports the versions of all Spring Cloud libraries, so the Spring Cloud dependencies need no version -->
@@ -31,6 +35,14 @@
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
                 <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- The same version for every Cucumber module -->
+            <dependency>
+                <groupId>io.cucumber</groupId>
+                <artifactId>cucumber-bom</artifactId>
+                <version>${cucumber.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -128,6 +140,30 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Cucumber: the component tests are BDD scenarios in Gherkin (src/test/resources/features).
+             cucumber-java gives @Given/@When/@Then, cucumber-spring runs the steps inside a Spring test context,
+             the JUnit Platform engine and junit-platform-suite run the scenarios as JUnit 5 tests from Maven. -->
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-java</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-spring</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-junit-platform-engine</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-suite</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

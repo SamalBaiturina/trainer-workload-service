@@ -169,6 +169,33 @@ the Kafka tests start an embedded broker (`@EmbeddedKafka`) inside the test JVM,
 fake of the repository. Only `MongoTrainerWorkloadRepositoryIntegrationTest` needs Docker: Testcontainers starts a real MongoDB
 for it (it checks the index, the document's structure and parallel changes). Without a running Docker this one test is skipped.
 
+### Component tests (Cucumber)
+
+The service's behavior is also described as BDD scenarios in Gherkin (Given / When / Then) in `src/test/resources/features`,
+one file per endpoint. `WorkloadComponentTest` runs them as a JUnit 5 suite, so `mvn test` runs them with the other tests.
+The whole service runs: the REST API with the real security chain, the Kafka listener with its retries and dead-letter
+topic, and the service. Kafka is a broker inside the test JVM; MongoDB is replaced by an in-memory store that a scenario
+can switch off to play a database failure. A scenario sends records to the workload topic as Gym CRM does and checks
+the REST API and the dead-letter topic.
+
+| Tag | What |
+| --- | --- |
+| `@workload-summary` | `GET /api/v1/workloads/{username}` |
+| `@monthly-workload` | `GET /api/v1/workloads/{username}/years/{year}/months/{month}` |
+| `@workload-events` | the records from Gym CRM in the workload topic |
+| `@positive`, `@negative`, `@edge-case` | the kind of scenario |
+| `@security` | service tokens: missing, expired, foreign, wrong scope (401, 403) |
+
+```
+mvn test -Dtest=WorkloadComponentTest                                             # all scenarios
+mvn test -Dtest=WorkloadComponentTest -Dcucumber.filter.tags="@monthly-workload"  # one endpoint
+mvn test -Dtest=WorkloadComponentTest -Dcucumber.filter.tags="@security"          # token checks only
+```
+
+The report is written to `target/cucumber/workload-component.html`. The integration of this service with Gym CRM
+(Gym CRM → Kafka → this service → MongoDB) is tested in the Gym CRM repository: `mvn verify -Pintegration` there
+builds this service's image from its Dockerfile and runs it with Testcontainers.
+
 ## Docker
 
 The image is built in two stages (Maven build, then a JRE image) and runs as a non-root user:
